@@ -1,65 +1,143 @@
-import Image from "next/image";
+'use client';
 
-export default function Home() {
+import React, { useState, useEffect } from 'react';
+import { Search, Book as BookIcon, User, Calendar, Plus, X, Filter } from 'lucide-react';
+import { Book } from '@/types';
+import { Header } from '@/Components/Header';
+import { SearchBar } from '@/Components/SearchBar';
+import { Stats } from '@/Components/Stats';
+import { BookGrid } from '@/Components/BookGrid';
+import { AddBookModal } from '@/Components/AddBookModal';
+import { BookDetailsModal } from '@/Components/BookDetailsModal';
+
+export default function BookLibraryApp() {
+  const [books, setBooks] = useState<Book[]>([]);
+  const [filteredBooks, setFilteredBooks] = useState<Book[]>([]);
+  const [categories] = useState<string[]>(['Fiction', 'Non-Fiction', 'Science', 'History', 'Biography', 'Technology']);
+  const [searchTerm, setSearchTerm] = useState<string>('');
+  const [selectedCategory, setSelectedCategory] = useState<string>('All');
+  const [showAddModal, setShowAddModal] = useState<boolean>(false);
+  const [selectedBook, setSelectedBook] = useState<Book | null>(null);
+
+  useEffect(() => {
+    // Initialize with sample books
+    const sampleBooks: Book[] = [
+      { 
+        id: 1, 
+        title: 'The Great Gatsby', 
+        author: 'F. Scott Fitzgerald', 
+        category: 'Fiction', 
+        status: 'available', 
+        addedDate: '2024-01-15' 
+      },
+      { 
+        id: 2, 
+        title: 'Sapiens', 
+        author: 'Yuval Noah Harari', 
+        category: 'History', 
+        status: 'borrowed', 
+        borrower: 'John Doe', 
+        borrowDate: '2024-11-20' 
+      },
+      { 
+        id: 3, 
+        title: 'Clean Code', 
+        author: 'Robert Martin', 
+        category: 'Technology', 
+        status: 'available', 
+        addedDate: '2024-02-10' 
+      },
+    ];
+    setBooks(sampleBooks);
+    setFilteredBooks(sampleBooks);
+  }, []);
+
+  useEffect(() => {
+    let result = books;
+    
+    if (searchTerm) {
+      result = result.filter(book => 
+        book.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        book.author.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+    
+    if (selectedCategory !== 'All') {
+      result = result.filter(book => book.category === selectedCategory);
+    }
+    
+    setFilteredBooks(result);
+  }, [searchTerm, selectedCategory, books]);
+
+  const addBook = (bookData: Omit<Book, 'id' | 'status' | 'addedDate'>) => {
+    const newBook: Book = {
+      ...bookData,
+      id: Date.now(),
+      status: 'available',
+      addedDate: new Date().toISOString().split('T')[0]
+    };
+    setBooks([...books, newBook]);
+    setShowAddModal(false);
+  };
+
+  const deleteBook = (id: number) => {
+    setBooks(books.filter(book => book.id !== id));
+  };
+
+  const borrowBook = (id: number, borrower: string) => {
+    setBooks(books.map(book => 
+      book.id === id 
+        ? { ...book, status: 'borrowed', borrower, borrowDate: new Date().toISOString().split('T')[0] }
+        : book
+    ));
+  };
+
+  const returnBook = (id: number) => {
+    setBooks(books.map(book => 
+      book.id === id 
+        ? { ...book, status: 'available', borrower: undefined, borrowDate: undefined }
+        : book
+    ));
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <div className="min-h-screen bg-gray-50">
+      <Header />
+      <main className="max-w-7xl mx-auto px-4 py-8">
+        <SearchBar 
+          searchTerm={searchTerm}
+          setSearchTerm={setSearchTerm}
+          selectedCategory={selectedCategory}
+          setSelectedCategory={setSelectedCategory}
+          categories={categories}
+          onAddClick={() => setShowAddModal(true)}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
+        
+        <Stats books={books} />
+        
+        <BookGrid 
+          books={filteredBooks}
+          onDelete={deleteBook}
+          onBorrow={borrowBook}
+          onReturn={returnBook}
+          onViewDetails={setSelectedBook}
+        />
       </main>
+
+      {showAddModal && (
+        <AddBookModal 
+          onClose={() => setShowAddModal(false)}
+          onAdd={addBook}
+          categories={categories}
+        />
+      )}
+
+      {selectedBook && (
+        <BookDetailsModal 
+          book={selectedBook}
+          onClose={() => setSelectedBook(null)}
+        />
+      )}
     </div>
   );
 }
